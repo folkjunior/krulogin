@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เข้าสู่ระบบ / สมัครสมาชิก — ติวครูผู้ช่วย 7 วัน</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Sarabun", system-ui, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f3f6ef;
+      color: #1f2a1c;
+      padding: 16px;
+    }
+    .box {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border: 1px solid #d3dccb;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    p.sub { margin: 0 0 18px; color: #5d6b58; font-size: 0.95rem; }
+    label { display: block; margin: 12px 0 6px; font-weight: 600; font-size: 0.95rem; }
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #c5d1bc;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+    input:focus { outline: 2px solid #2f6b3a; border-color: #2f6b3a; }
+    .actions { display: flex; gap: 10px; margin-top: 18px; }
+    button {
+      flex: 1;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #btnLogin { background: #2f6b3a; color: #fff; }
+    #btnRegister { background: #e9f2e4; color: #1f2a1c; border: 1px solid #c5d1bc; }
+    #msg {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      display: none;
+      line-height: 1.45;
+    }
+    #msg.err { display: block; background: #fdecea; color: #a6261d; border: 1px solid #f5c2be; }
+    #msg.ok { display: block; background: #e8f5e9; color: #1e5627; border: 1px solid #b7dfb9; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>ติวครูผู้ช่วย 7 วัน</h1>
+    <p class="sub">สมัครสมาชิกหรือเข้าสู่ระบบเพื่อไปยังหน้าบทเรียน</p>
+
+    <form id="authForm">
+      <label for="email">อีเมล</label>
+      <input id="email" type="email" required autocomplete="email" placeholder="name@example.com" />
+
+      <label for="password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+      <input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••" />
+
+      <div class="actions">
+        <button type="submit" id="btnLogin">เข้าสู่ระบบ</button>
+        <button type="button" id="btnRegister">สมัครสมาชิก</button>
+      </div>
+    </form>
+
+    <div id="msg"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDrzKDTTklk6U4nFdBAjOVFFlKwAzt_LkY",
+      authDomain: "helpteacher-96185.firebaseapp.com",
+      projectId: "helpteacher-96185",
+      storageBucket: "helpteacher-96185.firebasestorage.app",
+      messagingSenderId: "600846545426",
+      appId: "1:600846545426:web:8d9cbc2013d40961e1decb",
+      measurementId: "G-PVC1ZCYYLK"
+    };
+
+    const GOOGLE_SITES_URL = "https://sites.google.com/view/folkjunior/%E0%B8%84%E0%B8%A3";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    const form = document.getElementById("authForm");
+    const emailEl = document.getElementById("email");
+    const passEl = document.getElementById("password");
+    const btnLogin = document.getElementById("btnLogin");
+    const btnRegister = document.getElementById("btnRegister");
+    const msgEl = document.getElementById("msg");
+
+    function showMsg(text, type = "err") {
+      msgEl.textContent = text;
+      msgEl.className = type;
+    }
+
+    function setLoading(loading) {
+      btnLogin.disabled = loading;
+      btnRegister.disabled = loading;
+    }
+
+    function friendlyError(code) {
+      switch (code) {
+        case "auth/email-already-in-use":
+          return "อีเมลนี้ถูกสมัครสมาชิกไว้แล้ว ลองกดเข้าสู่ระบบได้เลย";
+        case "auth/invalid-email":
+          return "รูปแบบอีเมลไม่ถูกต้อง";
+        case "auth/weak-password":
+          return "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร";
+        case "auth/invalid-credential":
+        case "auth/user-not-found":
+        case "auth/wrong-password":
+          return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
+        case "auth/too-many-requests":
+          return "พยายามทำรายการหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่";
+        default:
+          return "เกิดข้อผิดพลาด (" + (code || "unknown") + ")";
+      }
+    }
+
+    function goToGoogleSites(user) {
+      localStorage.setItem("loggedInUserEmail", user.email || "");
+      showMsg("สำเร็จ! กำลังพาไปยังหน้า Google Sites...", "ok");
+      setTimeout(() => {
+        window.location.href = GOOGLE_SITES_URL;
+      }, 500);
+    }
+
+    form.addEventListener("submit",
